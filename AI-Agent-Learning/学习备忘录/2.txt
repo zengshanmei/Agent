@@ -1,0 +1,215 @@
+# AI Agent 学习备忘录（交接版，Day 23 后）
+
+> ⚠️ **新对话开始前必读**：
+> 
+> 这是一份学习备忘录。我是 Python/C 背景、英语基础好、每天可投入 **1.5 小时** 学习。
+> 
+> 请你扮演耐心的工程导师，按以下格式继续：
+> 1. **每节课先报 Day 编号和主题**
+> 2. **每个新概念必须讲四件事**：是什么 / 长什么样 / 为什么必须有 / 谁规定的
+> 3. **踩坑优先展示真实运行结果**，让我看到现象再分析根因
+> 4. **每节课末尾给独立练习**，我贴代码后你批改（指出问题代码行号和原因，不只给修正版）
+> 5. **每个阶段做验收**，验收后总结进度、回顾这阶段所有知识点、列下阶段难点
+> 6. **失败路径必须一起验证**（不要只测能跑通）
+> 7. 我可能会卡壳、会问重复问题，请耐心，我学懂了才能继续
+> 
+> **我的风格**：代码要逐行讲解、概念要反复确认、面试导向（每节课都关联"这段面试怎么讲"）
+> 
+> 我读完这份备忘录就能接上 Day 24，请勿重复铺垫。
+
+---
+
+## 一、总体目标（一个月，Day 1 → Day 45）
+
+三个产品级项目 + 从零搭 Agent 核心能力：
+
+| 项目 | 技术核心 | 启动日 | 目标 |
+|------|----------|--------|------|
+| 个人知识库问答 | RAG + 向量检索 | Day 25 | 本地 Markdown 知识库，问"我的笔记里关于 X 写了什么？"能答出来 |
+| 电商售后 Agent | Function Calling + 多工具 + SQLite | Day 32 | 用户说"我要退款"，Agent 能查订单、查售后政策、调用工具执行 |
+| 第三个智能体 | 待定（Day 43 讨论） | — | 综合前两个的能力，面向真实业务场景 |
+
+## 二、学习节奏（硬性约束）
+
+- **每天 1.5 小时**，一个月 45 小时
+- **每天都要学**——断一天就要补一天，断三天基本追不回来
+- **验收制**：每节课有独立练习，每个阶段有阶段验收
+- **面试导向**：所有代码和概念都要关联"这段面试怎么讲"
+
+## 三、已完成内容（Day 1-23，✅ 验收通过）
+
+### Day 1-11（Python 基础）
+
+- 变量、循环、函数、列表、字典、类
+- JSON 文件读写、try/except 原生异常
+- 详细记录在：`学习备忘录/1.txt`
+
+### Day 12（Python 工程化，电商 Agent 第一个模块）
+
+**产出**：
+- `ecommerce_agent/order_tools.py` — `load_orders()` + `search_order()`
+- `ecommerce_agent/main.py` — 职责分离版（main 收输入、search_order 只查数据）
+
+**掌握的设计模式**：
+- 提前返回（early return）
+- 职责分离（工具函数不 print）
+- 统一返回值（失败返回 None）
+- Path(__file__).parent 路径管理（不硬编码绝对路径）
+- .strip() 清理输入（空格也是字符，非空字符串都是真值）
+- Python 缩进（4 空格一层，不能手滑多敲）
+
+**设计经验**：何时 return None vs 何时 raise RuntimeError？
+- 工具函数（search_order、load_orders）→ `return None`，让调用方决定
+- 模块级配置自检 → `raise RuntimeError`，fail fast
+
+### Day 19-20（HTTP + requests）
+
+**掌握**：
+- HTTP 三件套：url（寄到哪）+ headers（我是谁）+ payload（说什么）
+- 响应三件套：status_code + response.headers + response.text/json()
+- **异常 vs 状态码**：异常=信没送到；状态码=送到了但被拒。井水不犯河水
+- `json=` vs `data=`：发 JSON 必须用 `json=`，自动加 Content-Type: application/json
+- 状态码前置判断：非 200 时响应体不是合法 JSON，直接 .json() 会崩
+- 异常顺序：子类在前、父类在后
+
+### Day 21（密钥安全）
+
+**掌握**：
+- `.env` 文件存密钥 + `load_dotenv()` + `os.getenv()`
+- `.gitignore` 排除敏感文件
+- `os.getenv()` vs `os.environ[]`：前者找不到返回 None，后者抛 KeyError
+- 日志安全：只打印密钥前 6 位，错误详情截断 300 字符
+
+### Day 22（第一次调大模型，真实 API）
+
+**产出**：成功调用 DeepSeek deepseek-chat 模型
+
+**掌握**：
+- OpenAI 兼容格式：{BASE_URL}/chat/completions
+- 请求体三字段：model / messages / temperature
+- messages 是列表（大模型没有记忆，必须每次重发完整历史）
+- role 三种：system（设定身份）/ user（问题）/ assistant（之前的回答）
+- 响应四层取值：data["choices"][0]["message"]["content"]
+- 错误码：401 密钥错 / 402 余额不足 / 429 限流 / 500 服务器挂了
+
+### Day 23（call_llm 封装 + 多轮对话）
+
+**产出**：`ecommerce_agent/llm_client.py`（模块级配置自检 + 状态码分支 + 多种异常捕获）
+
+**掌握**：
+- 函数设计三要素：参数 / 返回值 / 失败处理
+- 多轮对话实现：messages.append() 累积历史
+- fail fast 原则：模块级配置缺失立即 raise RuntimeError
+- sys.path 跨目录 import 修法：Path(__file__).parent.parent
+
+---
+
+## 四、项目文件位置（新 AI 开始前请先扫一眼）
+
+```
+D:\AI\AI-Agent-Learning\
+├── .env                    ← DeepSeek 真实密钥（已配置，勿删勿提交）
+├── .gitignore              ← 已配置
+├── requirements.txt        ← 已生成
+├── ecommerce_agent/         ← 电商 Agent 核心模块
+│   ├── __init__.py
+│   ├── llm_client.py       ← call_llm() 封装 + 配置自检
+│   ├── order_tools.py      ← search_order() + load_orders()
+│   ├── orders.json         ← 3 笔样例订单
+│   └── main.py             ← 职责分离版，可连续查询
+├── Lesson/                 ← 每日练习
+│   ├── Day19.py            ← GET 请求
+│   ├── Day20.py            ← POST + json= vs data=
+│   ├── Day21.py            ← .env + os.getenv
+│   ├── Day22.py            ← 第一次调大模型
+│   └── Day23(duolunduihua).py  ← 多轮对话
+├── 学习备忘录/
+│   ├── 1.txt               ← Day 1-11 Python 基础学习笔记
+│   └── 2.txt               ← ⭐ 本文件（交接版）
+├── 学习笔记_Day23.md       ← 面试专用笔记（技术细节、踩坑、架构）
+└── .venv/                  ← 虚拟环境（项目内隔离）
+```
+
+### 环境配置
+
+- venv 位置：`D:\AI\AI-Agent-Learning\.venv`
+- 运行方式（绝对路径）：`& 'D:\AI\AI-Agent-Learning\.venv\Scripts\python.exe' xxx.py`
+- **不要裸敲 `python`**（Windows Store 存根劫持）
+- pip 命令：`& 'D:\AI\AI-Agent-Learning\.venv\Scripts\python.exe' -m pip install xxx`
+- 已装包：requests 2.34.2、python-dotenv 1.2.4
+
+---
+
+## 五、已踩过的坑（前车之鉴）
+
+| 坑 | 原因 | 后果 |
+|----|------|------|
+| URL 带 Markdown 反引号 | 从聊天复制时带上格式标记 | InvalidSchema，被 except 接住后误导为"网络错误" |
+| 缩进多敲了 8 格 | 手动缩进 | IndentationError 或逻辑分支混乱 |
+| 三个空格漏判 | `not "   "` → False | 提示"订单不存在"而非"不能为空" |
+| sys.path 找不到模块 | Python 默认只加脚本目录不加项目根 | ModuleNotFoundError |
+| 401 被 except 接住后误导 | .env 没读到 → Authorization: Bearer None | 反复核对密钥半小时 |
+| json= 写成 data= | 复制粘贴参数名错 | 大模型返回 400 |
+| except 分支没写 return None | 靠隐式 None | 现在碰巧正确，以后改函数就炸 |
+
+**教训总结**：
+- except 里必须打印异常详情 `print("错误：", e)`，不能只打"网络错误"
+- 判断字符串前必须 .strip()
+- 跨目录 import 必须 sys.path.insert(0, ...)
+- 配置自检必须在模块级，不要等函数调用才发现
+
+---
+
+## 六、Day 24 起的日程（压缩版）
+
+原计划 Day 19-21 用 3 天，实际 2 天完成，略有超前。后续按以下节奏推进：
+
+### 第二阶段收尾（Day 24）
+
+- **RAG 理论**：大模型三短板（知识截止、不知道私有数据、会幻觉）
+- **RAG 四步**：检索 → 增强 → 生成 → 返回
+- **RAG 四个技术难点预告**：chunk 切分 / Embedding 语义匹配 / prompt 组装 / 幻觉约束
+
+### 第三阶段：RAG + 个人知识库（Day 25-31）
+
+| 天 | 主题 | 产出 |
+|----|------|------|
+| 25 | 文档切分：为什么不能整篇塞、chunk_size 怎么选 | 一篇长 Markdown 切成若干块 |
+| 26 | Embedding 原理：调模型 API 拿向量、语义匹配 vs 关键词匹配 | 一段文本变向量 |
+| 27 | 向量存储（用 JSON/numpy，不引入向量库） | 本地 knowledge_base.json |
+| 28 | 余弦相似度：输入问题，返回最相关 3 段 | 打印匹配笔记来源 |
+| 29 | RAG 完整流程：检索 → 拼 prompt → 调模型 → 回答 | 问"Agent 是什么"能答笔记内容 |
+| 30 | 封装 search_knowledge() 为独立工具 | 可被其他模块 import |
+| 31 | **第三阶段验收** + 知识点回顾 | 5 个问题独立问答测试 |
+
+### 第四阶段：SQLite + 业务建模 + Agent 核心（Day 32-38）
+
+| 天 | 主题 |
+|----|------|
+| 32 | SQLite 入门 + 建订单表 |
+| 33 | Python sqlite3 + JSON 订单导入数据库 |
+| 34 | Function Calling 原理（大模型返回 tool_calls JSON） |
+| 35 | 工具注册 + JSON Schema 描述参数 |
+| 36 | **Agent 执行循环**：选工具 → 执行 → 喂回模型 → 最终回答 |
+| 37 | 多工具调用 + 错误恢复 |
+| 38 | **第四阶段验收** + 知识点回顾 |
+
+### 第五阶段：安全 + 工程化 + MVP 收尾（Day 39-45）
+
+售后政策知识库 → 业务规则校验工具 → 人工审批 → 操作日志 → 新智能体讨论 → MVP 集成测试 → 最终验收
+
+---
+
+## 七、给下一个 AI 的工作方式
+
+1. **先读**本备忘录 + `学习笔记_Day23.md`（面试笔记）+ `学习备忘录/1.txt`（基础语法）
+2. **然后问我**：确认我记得 Day 23 讲了什么、call_llm 怎么调用、messages 为什么是列表
+3. **然后开始 Day 24**：RAG 理论，从"大模型不知道你的私有数据"这个痛点引入
+4. **每节课保持"概念 → 代码 → 踩坑 → 练习"的四步节奏**
+5. **每天检查进度**，偏离计划超过 2 天要提醒我
+
+---
+
+**本备忘录最后更新**：2026-11-23，Day 23 验收通过后
+
+**下次学习起点**：Day 24，RAG 是什么，为什么 Agent 离不开它

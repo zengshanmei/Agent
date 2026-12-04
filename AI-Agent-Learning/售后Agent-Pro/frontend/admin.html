@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>售后运营控制台 · 安心购</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="admin-body">
+  <div class="admin-shell">
+    <header class="admin-top">
+      <div class="admin-brand">
+        <div class="brand-logo">安</div>
+        <div>
+          <h1>售后运营控制台</h1>
+          <p>实时订单管理 · 退款审核 · 模拟器控制</p>
+        </div>
+      </div>
+      <div class="admin-actions">
+        <span class="conn-pill">
+          <span class="dot" id="liveDot"></span>
+          <span id="liveText">连接中…</span>
+        </span>
+        <a class="btn" href="/" style="text-decoration:none;display:inline-flex;align-items:center">返回用户端</a>
+        <button class="btn btn-primary" id="simulateBtn">立即模拟一次</button>
+      </div>
+    </header>
+
+    <section class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">订单总数</div>
+        <div class="stat-value" id="statTotal">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">有效订单金额</div>
+        <div class="stat-value" id="statAmount">-</div>
+      </div>
+      <div class="stat-card accent">
+        <div class="stat-label">待审核退款</div>
+        <div class="stat-value" id="statRefunds">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">今日新增订单</div>
+        <div class="stat-value" id="statToday">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">后台模拟器</div>
+        <div class="stat-value" id="statSim" style="font-size:18px">-</div>
+      </div>
+    </section>
+
+    <div class="admin-grid">
+      <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>订单管理</h2>
+              <p>修改状态后，用户端聊天与订单列表会实时更新</p>
+            </div>
+            <div class="filters">
+              <input class="search" id="orderSearch" placeholder="搜索订单号 / 客户" />
+              <select id="statusFilter">
+                <option value="">全部状态</option>
+                <option value="created">已创建</option>
+                <option value="paid">已支付</option>
+                <option value="shipped">已发货</option>
+                <option value="completed">已完成</option>
+                <option value="cancelled">已取消</option>
+              </select>
+              <button class="btn" id="refreshBtn">刷新</button>
+            </div>
+          </div>
+          <div class="panel-body flush table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>订单</th>
+                  <th>金额</th>
+                  <th>状态</th>
+                  <th>最近更新</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="orderRows">
+                <tr><td colspan="5" class="sub" style="padding:24px;text-align:center">加载中…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>手动创建订单</h2>
+              <p>提交后立即写入数据库，并推送到用户端</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <form class="create-form" id="createForm">
+              <input class="admin-input" id="newName" placeholder="客户姓名" maxlength="20" />
+              <input class="admin-input" id="newAmount" type="number" min="0.01" step="0.01" placeholder="订单金额" required />
+              <select id="newStatus">
+                <option value="paid">已支付</option>
+                <option value="created">已创建</option>
+                <option value="shipped">已发货</option>
+              </select>
+              <button class="btn btn-primary" type="submit">创建订单</button>
+            </form>
+            <p class="hint" style="margin:10px 0 0">订单号由系统自动生成（2001 起递增），创建后可在上方表格继续推进状态。</p>
+          </div>
+        </section>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>退款审核</h2>
+              <p>通过或拒绝后，用户可立即查询到最新进度</p>
+            </div>
+            <button class="btn" id="refreshRefunds">刷新</button>
+          </div>
+          <div class="panel-body">
+            <div class="refund-list" id="refundList">
+              <p class="hint">加载中…</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>实时事件流</h2>
+              <p>后台每一次订单与退款变化</p>
+            </div>
+            <span class="hint" id="eventCount">0 条</span>
+          </div>
+          <div class="panel-body">
+            <div class="event-log" id="eventLog">
+              <p class="hint">等待事件…</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack"></div>
+  <script src="/static/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+    "order_id": "1001",
+    "status": "paid",
+    "amount": 199,
+    "refunded": false,
+    "customer": "小明",
+    "product": "机械键盘"
+}
